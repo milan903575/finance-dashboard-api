@@ -6,50 +6,42 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# GitHub-hosted ubuntu is the "VM" for now (localhost from the job's view).
+# Same Dockerfile + docker-compose.yml work on a real VM or Azure/AWS/GCP:
+# copy the repo, set the same env, run `docker compose up`.
+# When a self-hosted VM runner exists, change only:
+#   runs-on: [self-hosted]
 jobs:
   verify-api:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: testpassword
-          POSTGRES_DB: finance_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
-      PORT: 3000
-      DATABASE_URL: postgresql://postgres:testpassword@localhost:5432/finance_test
+      HOST: ${{ vars.HOST }}
+      PORT: ${{ vars.PORT }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+      POSTGRES_PORT: ${{ vars.POSTGRES_PORT }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait postgres
 
       - name: Run database migrations
-        run: node database/migrations.js
+        run: docker compose run --rm api node database/migrations.js
 
       - name: Seed database
-        run: node database/seed.js
+        run: docker compose run --rm api node database/seed.js
 
       - name: Run automated tests
-        run: npm test
+        run: docker compose run --rm api npm test
 
       - name: Syntax check entry file
-        run: node --check app.js
+        run: docker compose run --rm api node --check app.js
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v

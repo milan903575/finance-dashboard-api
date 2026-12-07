@@ -14,6 +14,6 @@ router.use('/users', authenticate, authorize(ROLES.ADMIN), userRoutes);
 
 router.use('/records', recordRoutes);
 
-router.use('/dashboard', authorize(ROLES.VIEWER, ROLES.ANALYST, ROLES.ADMIN), dashboardRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;
