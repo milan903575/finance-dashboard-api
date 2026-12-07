@@ -48,5 +48,8 @@ jobs:
       - name: Seed database
         run: node database/seed.js
 
+      - name: Run automated tests
+        run: npm test
+
       - name: Syntax check entry file
         run: node --check app.js
