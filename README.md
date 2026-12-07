@@ -57,55 +57,50 @@ FINANCE-DASHBOARD-API/
 ├── .env
 ├── .env.example
 ├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
 ├── app.js
 └── package.json
 ```
 
 ---
 
-## Setup
+## Setup (Docker — same on localhost, a VM, or cloud)
+
+The API and PostgreSQL run with `Dockerfile` + `docker-compose.yml`. Localhost is treated as the VM: the same files work later on Azure, AWS, GCP, or a real VM. Only the machine IP changes, not the app code.
 
 ### Prerequisites
 
-- Node.js v18+
-- PostgreSQL
+- Docker Desktop (or Docker Engine + Compose v2)
 
-### 1. Clone and install
+### 1. Clone and env
 
 ```bash
 git clone https://github.com/milan903575/finance-dashboard-api
 cd finance-dashboard-api
-npm install
+copy .env.example .env
 ```
 
-### 2. Configure environment
+On macOS/Linux use `cp .env.example .env`. Edit `.env` if you want different credentials. Do not commit `.env`.
 
-Create a `.env` file and add your PostgreSQL connection string:
-
-```env
-PORT=3000
-DATABASE_URL=postgresql://postgres:your_password@localhost:5432/finance
-```
-
-Example:
-
-```env
-PORT=3000
-DATABASE_URL=postgresql://postgres:Milan321@localhost:5432/finance
-```
-
-### 3. Initialise the database
+### 2. Start the stack (localhost as VM)
 
 ```bash
-node database/migrations.js
+docker compose up --build
 ```
 
-This creates all tables and indexes.
+- API: `http://localhost:3000` (`HOST=0.0.0.0` so the same container is reachable on a VM public IP later)
+- Postgres: port `5432` on the host
 
-### 4. Seed the database
+Inside Compose, the database hostname is the service name `postgres`, not `localhost`. Compose builds `DATABASE_URL` from the env vars.
+
+### 3. Migrate and seed (first run)
+
+In another terminal:
 
 ```bash
-node database/seed.js
+docker compose run --rm api node database/migrations.js
+docker compose run --rm api node database/seed.js
 ```
 
 This inserts:
@@ -113,19 +108,65 @@ This inserts:
 - 3 users (Milan, Sana, Shreyas)
 - 20 financial records across Jan–Mar 2024
 
-### 5. Start the server
+### 4. Tests
 
 ```bash
-npm start
+docker compose run --rm api npm test
 ```
 
-Server runs at `http://localhost:3000`
+### Move to a real VM or cloud later
+
+1. Install Docker on the VM (Azure / AWS / GCP / any Linux host).
+2. Clone this repo.
+3. Set the same env values (on the VM as `.env`, or as GitHub secrets for CI).
+4. Run the same `docker compose up --build` commands.
+
+No application code change. Optional later: in `.github/workflows/ci.yml` set `runs-on: [self-hosted]` if that VM is a GitHub runner.
+
+### GitHub Actions secrets and variables
+
+CI does not hardcode credentials. GitHub injects them into Compose at runtime (the image never contains secrets).
+
+Repo → **Settings** → **Secrets and variables** → **Actions**:
+
+| Type | Name | Example |
+|---|---|---|
+| Variable | `HOST` | `0.0.0.0` |
+| Variable | `PORT` | `3000` |
+| Variable | `POSTGRES_USER` | `postgres` |
+| Variable | `POSTGRES_DB` | `finance` |
+| Variable | `POSTGRES_PORT` | `5432` |
+| Secret | `POSTGRES_PASSWORD` | (your password) |
+
+If a value is missing, Compose uses the defaults in `docker-compose.yml` (local/learning). Set the secret before using this in a shared environment.
+
+### Native Node (optional, without Docker)
+
+Node.js v18+ and PostgreSQL, then:
+
+```bash
+npm install
+```
+
+`.env`:
+
+```env
+HOST=0.0.0.0
+PORT=3000
+DATABASE_URL=postgresql://postgres:your_password@localhost:5432/finance
+```
+
+```bash
+node database/migrations.js
+node database/seed.js
+npm start
+```
 
 ---
 
 ## Database Connection
 
-This project uses `pg` with a PostgreSQL connection string from `.env`.
+With Docker Compose, `DATABASE_URL` is built from `POSTGRES_*` env vars and points at the `postgres` service. Without Docker, set `DATABASE_URL` in `.env` yourself.
 
 ```js
 import { Pool } from 'pg';

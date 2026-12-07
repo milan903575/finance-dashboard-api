@@ -60,6 +60,9 @@ const runMigrations = async () => {
     console.log('all tables created and indexes successfully');
   } catch (error) {
     console.error(`migration failed: ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    await db.end();
   }
 };
 

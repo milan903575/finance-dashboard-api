@@ -91,6 +91,9 @@ async function runSeed() {
     console.log('data inserted successfully');
   } catch (error) {
     console.error(`seed failed: ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    await db.end();
   }
 }
 
