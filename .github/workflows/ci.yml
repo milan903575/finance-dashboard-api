@@ -6,11 +6,6 @@ on:
   pull_request:
     branches: [ "main" ]
 
-# GitHub-hosted ubuntu is the "VM" for now (localhost from the job's view).
-# Same Dockerfile + docker-compose.yml work on a real VM or Azure/AWS/GCP:
-# copy the repo, set the same env, run `docker compose up`.
-# When a self-hosted VM runner exists, change only:
-#   runs-on: [self-hosted]
 jobs:
   verify-api:
     runs-on: ubuntu-latest
@@ -45,3 +40,13 @@ jobs:
       - name: Stop containers
         if: always()
         run: docker compose down -v
+
+  deploy:
+    needs: verify-api
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
