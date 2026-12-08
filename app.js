@@ -8,6 +8,10 @@ const app = express();
 
 app.use(express.json());
 
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+
 app.use('/api', (req, res, next) => {
   if (req.path.startsWith('/dashboard')) {
     return next();
