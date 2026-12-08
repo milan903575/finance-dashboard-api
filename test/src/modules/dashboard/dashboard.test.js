@@ -55,7 +55,7 @@ describe('dashboard endpoints', () => {
 
     const response = await request(createTestApp()).get('/api/dashboard/summary');
 
-    expect(response.status).toBe(999);
+    expect(response.status).toBe(200);
     expect(response.body).toEqual({
       success: true,
       message: 'summary fetched successfully',
