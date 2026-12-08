@@ -38,11 +38,31 @@ async function getRecentActivity(req, res, next) {
   }
 }
 
+async function getSavingsRate(req, res, next) {
+  try {
+    const savingsRate = await DashboardService.getSavingsRate();
+    sendSuccess(res, 200, savingsRate, 'savings rate fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getMonthComparison(req, res, next) {
+  try {
+    const comparison = await DashboardService.getMonthComparison();
+    sendSuccess(res, 200, comparison, 'month comparison fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+}
+
 const dashboardController = {
   getDashboardSummary,
   getCategoryTotals,
   getMonthlyTrends,
-  getRecentActivity
+  getRecentActivity,
+  getSavingsRate,
+  getMonthComparison
 }
 
 export default dashboardController;
